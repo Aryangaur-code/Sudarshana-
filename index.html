@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudarshana | Safety Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --panel-bg: rgba(0, 0, 0, 0.84);
+            --card-bg: rgba(12, 12, 12, 0.92);
+            --card-bg-hover: rgba(24, 24, 24, 0.95);
+            --font-title: 'Playfair Display', Georgia, serif;
+            --font-body: 'Futura', 'Jost', 'Century Gothic', sans-serif;
+            --accent-gold: #d4af37;
+            --accent-gold-soft: #e6ca72;
+            --accent-red: #f87171;
+            --accent-red-strong: #b91c1c;
+            --accent-amber: #eab308;
+            --accent-green: #34d399;
+            --accent-blue: #d4af37;
+            --text-main: #f5f5f4;
+            --text-muted: #a1a1aa;
+            --text-subtle: #71717a;
+            --glass-border: rgba(212, 175, 55, 0.2);
+            --card-border: rgba(212, 175, 55, 0.1);
+            --glass-shadow: 0 20px 56px -16px rgba(0, 0, 0, 0.95);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Mandala background layer blended seamlessly into pure black */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            background-image: url('bg-mandala.jpg');
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: min(105vmin, 980px);
+            opacity: 0.42;
+            filter: contrast(1.26) brightness(0.68) saturate(0.85);
+            mix-blend-mode: screen;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.9) 76%, #000000 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header, .container {
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            padding: 0.95rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        h1 {
+            font-family: var(--font-title);
+            font-size: 1.4rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, #f5e6ad 0%, #d4af37 60%, #b58d26 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.12em;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(52, 211, 153, 0.07);
+            color: var(--accent-green);
+            padding: 0.38rem 0.9rem;
+            border-radius: 999px;
+            font-weight: 500;
+            font-size: 0.78rem;
+            border: 1px solid rgba(52, 211, 153, 0.22);
+            animation: pulse 2.8s infinite;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-green);
+            flex-shrink: 0;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 356px 1fr;
+            gap: 1.25rem;
+            padding: 1.25rem;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            box-shadow: var(--glass-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        /* Sidebar */
+        .sidebar { 
+            padding: 0.9rem; 
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            overflow: hidden;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+            flex-shrink: 0;
+        }
+        
+        .metric-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.56rem 0.78rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.16rem;
+            min-width: 0;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .metric-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            background: var(--card-bg-hover);
+        }
+
+        .metric-title {
+            color: var(--text-subtle);
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .metric-value {
+            font-family: var(--font-body);
+            font-size: 1.32rem;
+            font-weight: 500;
+            line-height: 1.08;
+            letter-spacing: -0.01em;
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: baseline;
+            gap: 0.24rem;
+            white-space: nowrap;
+        }
+
+        .metric-unit {
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            letter-spacing: 0.02em;
+        }
+
+        .value-safe { color: var(--accent-green); }
+        .value-warn { color: var(--accent-amber); }
+        .value-danger { color: var(--accent-red); }
+
+        .trend-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.58rem 0.78rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+            flex: 1;
+            min-height: 104px;
+        }
+
+        .trend-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .trend-title {
+            color: var(--accent-gold-soft);
+            font-family: var(--font-title);
+            font-size: 0.8rem;
+            letter-spacing: 0.04em;
+            font-weight: 500;
+        }
+
+        .trend-badge {
+            font-size: 0.63rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.02em;
+        }
+
+        .trend-canvas-wrap {
+            position: relative;
+            flex: 1;
+            min-height: 76px;
+        }
+
+        .sos-btn {
+            margin-top: 0;
+            flex-shrink: 0;
+            background: #991b1b;
+            color: #fafaf9;
+            border: 1px solid rgba(248, 113, 113, 0.25);
+            padding: 0.68rem 1rem;
+            border-radius: 10px;
+            font-family: var(--font-body);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            box-shadow: 0 4px 18px -6px rgba(153, 27, 27, 0.55);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+
+        .sos-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+            box-shadow: 0 8px 22px -6px rgba(185, 28, 28, 0.65);
+        }
+        .sos-btn:active { transform: translateY(0) scale(0.99); }
+
+        /* Map Section */
+        .map-section {
+            position: relative;
+        }
+        
+        .map-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .map-title {
+            font-family: var(--font-title);
+            font-size: 1.25rem;
+            font-weight: 500;
+            letter-spacing: 0.03em;
+            color: var(--accent-gold-soft);
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            color: var(--accent-blue);
+        }
+
+        .live-dot {
+            width: 6px; height: 6px;
+            background-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            flex-grow: 1;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            z-index: 1; /* Keep below modal */
+        }
+        
+        /* Pure black filter for map tiles and popups */
+        .leaflet-layer,
+        .leaflet-control-zoom-in,
+        .leaflet-control-zoom-out,
+        .leaflet-control-attribution {
+            filter: grayscale(100%) invert(100%) contrast(105%) brightness(66%);
+        }
+        #map {
+            background: #000000;
+            opacity: 0.92;
+        }
+        .leaflet-popup-content-wrapper,
+        .leaflet-popup-tip {
+            background: #0a0a0a;
+            color: #f5f5f4;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-family: var(--font-body);
+            font-size: 0.8rem;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+        }
+        .leaflet-popup-close-button {
+            color: #a1a1aa !important;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 30%, transparent); }
+            70% { box-shadow: 0 0 0 8px transparent; }
+            100% { box-shadow: 0 0 0 0 transparent; }
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes hrBeep {
+            0%, 100% { transform: scale(1); }
+            12% { transform: scale(1.04); }
+            24% { transform: scale(1); }
+        }
+        .beating { animation: hrBeep 1.2s infinite; transform-origin: left center; }
+        
+
+
+        /* User Profile in Sidebar */
+        .user-profile {
+            display: flex;
+            flex-direction: column;
+            gap: 0.48rem;
+            padding: 0.65rem 0.75rem;
+            background: var(--card-bg);
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            flex-shrink: 0;
+        }
+        .profile-top {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+        .avatar {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            min-height: 38px;
+            flex-shrink: 0;
+            background: #000000;
+            border: 1px solid rgba(212, 175, 55, 0.48);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: var(--font-title);
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--accent-gold-soft);
+            letter-spacing: 0;
+        }
+        .profile-info {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .profile-email {
+            font-weight: 600;
+            font-size: 0.82rem;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .profile-meta {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .sos-contact-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.45rem 0.65rem;
+            border-radius: 8px;
+            background: rgba(251, 191, 36, 0.06);
+            border: 1px solid rgba(251, 191, 36, 0.16);
+            font-size: 0.72rem;
+            color: #e2e8f0;
+            min-width: 0;
+        }
+        .sos-contact-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            flex-shrink: 0;
+        }
+        .sos-contact-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-muted);
+        }
+        .sos-contact-text strong {
+            color: var(--text-main);
+            font-weight: 500;
+        }
+        .call-chip {
+            margin-left: auto;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            padding: 0.24rem 0.55rem;
+            border-radius: 6px;
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            background: rgba(212, 175, 55, 0.08);
+            color: var(--accent-gold-soft);
+            font-size: 0.67rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .call-chip:hover {
+            background: rgba(212, 175, 55, 0.2);
+            border-color: rgba(212, 175, 55, 0.58);
+            color: #fff;
+        }
+        .call-chip.emergency {
+            border-color: rgba(248, 113, 113, 0.38);
+            background: rgba(248, 113, 113, 0.1);
+            color: #fca5a5;
+        }
+        .call-chip.emergency:hover {
+            background: rgba(220, 38, 38, 0.28);
+            color: #fff;
+        }
+        .icon-btn {
+            background: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 0.24rem 0.52rem;
+            border-radius: 6px;
+            font-family: var(--font-body);
+            font-size: 0.66rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+        }
+        .icon-btn:hover {
+            border-color: rgba(212, 175, 55, 0.4);
+            color: var(--accent-gold-soft);
+            background: rgba(212, 175, 55, 0.06);
+        }
+        .icon-btn.active {
+            border-color: rgba(212, 175, 55, 0.45);
+            color: var(--accent-gold-soft);
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        /* Header control pills */
+        .hdr-controls {
+            display: flex;
+            gap: 0.55rem;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+        .hdr-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.025);
+            color: #a1a1aa;
+            padding: 0.36rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 400;
+            border: 1px solid rgba(212, 175, 55, 0.18);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .hdr-pill.btn {
+            cursor: pointer;
+            font-family: var(--font-body);
+            color: var(--accent-gold-soft);
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .hdr-pill.btn:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: rgba(212, 175, 55, 0.4);
+        }
+
+        /* Sidebar Tabs */
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.3rem;
+            padding: 0.25rem;
+            background: #080808;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-subtle);
+            font-family: var(--font-body);
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            padding: 0.46rem 0.25rem;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+        }
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active {
+            background: rgba(212, 175, 55, 0.12);
+            color: var(--accent-gold-soft);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+        }
+        .tab-badge {
+            font-size: 0.6rem;
+            padding: 0.05rem 0.35rem;
+            border-radius: 999px;
+            background: rgba(212, 175, 55, 0.18);
+            color: var(--accent-gold-soft);
+        }
+        .tab-panel {
+            display: none;
+            flex-direction: column;
+            gap: 0.48rem;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.12) transparent;
+        }
+        .tab-panel.active { display: flex; }
+
+        /* Quick nearest strip inside Vitals tab */
+        .nearest-quick {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 0.75rem;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            flex-shrink: 0;
+            min-width: 0;
+        }
+        .station-badge {
+            width: 26px;
+            height: 26px;
+            min-width: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-title);
+            font-size: 0.76rem;
+            font-weight: 600;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            background: #080808;
+            color: var(--accent-gold-soft);
+        }
+        .station-badge.hospital {
+            border-color: rgba(52, 211, 153, 0.45);
+            color: var(--accent-green);
+        }
+        .station-info {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            cursor: pointer;
+        }
+        .station-name {
+            font-size: 0.76rem;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .station-sub {
+            font-size: 0.66rem;
+            color: var(--text-subtle);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Nearby tab */
+        .helpline-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.4rem;
+            flex-shrink: 0;
+        }
+        .helpline-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.12rem;
+            padding: 0.5rem 0.25rem;
+            border-radius: 9px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            text-decoration: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .helpline-btn:hover {
+            border-color: rgba(212, 175, 55, 0.42);
+            background: rgba(212, 175, 55, 0.08);
+        }
+        .helpline-num {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--accent-gold-soft);
+            font-variant-numeric: tabular-nums;
+        }
+        .helpline-lbl {
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-subtle);
+        }
+        .list-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+        .list-section-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--accent-gold-soft);
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+        }
+        .station-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.58rem 0.7rem;
+            border-radius: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .station-row:hover {
+            border-color: rgba(212, 175, 55, 0.28);
+            background: rgba(212, 175, 55, 0.04);
+        }
+        .station-row.closest {
+            border-color: rgba(212, 175, 55, 0.34);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        /* Log & Manual zones */
+        .zone-row, .log-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.48rem 0.65rem;
+            border-radius: 8px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            font-size: 0.71rem;
+        }
+        .log-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: var(--accent-gold);
+        }
+        .log-dot.red { background: var(--accent-red); }
+        .log-dot.green { background: var(--accent-green); }
+        .log-dot.amber { background: var(--accent-amber); }
+        .log-msg {
+            flex: 1;
+            color: var(--text-main);
+            line-height: 1.3;
+        }
+        .log-time {
+            font-size: 0.62rem;
+            color: var(--text-subtle);
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+        .empty-hint {
+            font-size: 0.7rem;
+            color: var(--text-subtle);
+            padding: 0.5rem 0.2rem;
+            font-style: italic;
+        }
+
+        /* Telemetry footer strip */
+        .telemetry-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.4rem;
+            padding: 0.5rem 0.65rem;
+            background: #080808;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .tel-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.08rem;
+        }
+        .tel-lbl {
+            font-size: 0.57rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-subtle);
+        }
+        .tel-val {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        /* Map header tools */
+        .map-tools {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        /* Custom Leaflet station pins */
+        .em-pin {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #050505;
+            border: 1.5px solid #d4af37;
+            color: #e6ca72;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+        }
+        .em-pin.hospital {
+            border-color: #34d399;
+            color: #34d399;
+        }
+        .popup-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            min-width: 175px;
+        }
+        .popup-title {
+            font-family: var(--font-title);
+            color: var(--accent-gold-soft);
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .popup-meta {
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            line-height: 1.35;
+        }
+        .popup-actions {
+            display: flex;
+            gap: 0.4rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Overlay Modals (Check-in, SOS, Edit Profile) */
+        .overlay-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.84);
+            backdrop-filter: blur(12px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+        .modal-card {
+            background: #050505;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 14px;
+            padding: 1.75rem;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .modal-card.danger {
+            border-color: rgba(248, 113, 113, 0.45);
+            background: linear-gradient(180deg, #160606 0%, #050505 100%);
+            max-width: 500px;
+            text-align: center;
+        }
+        .modal-title {
+            font-family: var(--font-title);
+            font-size: 1.35rem;
+            color: var(--accent-gold-soft);
+            font-weight: 600;
+        }
+        .modal-card.danger .modal-title { color: #fca5a5; font-size: 1.65rem; }
+        .modal-sub {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 0.62rem 0.78rem;
+            background: #0b0b0b;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: var(--font-body);
+            font-size: 0.84rem;
+        }
+        .modal-input:focus {
+            outline: none;
+            border-color: rgba(212, 175, 55, 0.55);
+        }
+        .modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem;
+        }
+        .modal-label {
+            display: block;
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-subtle);
+            margin-bottom: 0.28rem;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn-gold, .btn-ghost, .btn-danger {
+            flex: 1;
+            min-width: 120px;
+            padding: 0.7rem 0.9rem;
+            border-radius: 9px;
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            border: 1px solid transparent;
+            transition: filter 0.15s, background 0.15s;
+        }
+        .btn-gold {
+            background: linear-gradient(180deg, #e2c26b 0%, #c49b2c 100%);
+            color: #000;
+        }
+        .btn-danger {
+            background: #991b1b;
+            color: #fff;
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-muted);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+        .btn-gold:hover, .btn-danger:hover { filter: brightness(1.08); }
+        .btn-ghost:hover { border-color: rgba(212, 175, 55, 0.4); color: var(--text-main); }
+        .countdown-ring {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto;
+            border-radius: 50%;
+            border: 2px solid rgba(234, 179, 8, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-title);
+            font-size: 1.7rem;
+            color: var(--accent-gold-soft);
+            font-variant-numeric: tabular-nums;
+        }
+        .sos-detail-box {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.65;
+            text-align: left;
+        }
+        .sos-detail-box strong { color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>SUDARSHANA</h1>
+        <div class="hdr-controls">
+            <button type="button" class="hdr-pill btn" id="play-pause-btn" onclick="togglePause()">Pause</button>
+            <div class="hdr-pill" id="route-progress">Step — / —</div>
+            <div class="hdr-pill" id="polling-indicator">Polling: 5 mins (Safe Mode)</div>
+            <div class="status-badge" id="zone-badge">
+                <div class="status-dot"></div>
+                Zone: GREEN
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="glass-panel sidebar">
+            <!-- User Profile (Always Visible) -->
+            <div class="user-profile" id="user-profile-ui" style="display: none;">
+                <div class="profile-top">
+                    <div class="avatar" id="avatar-initial">U</div>
+                    <div class="profile-info">
+                        <div class="profile-email" id="profile-email" title="">user@example.com</div>
+                        <div class="profile-meta">
+                            BMI <span id="profile-bmi-val" style="color: var(--accent-green); font-weight: 600;">22.5</span>
+                            <span style="color: var(--text-subtle);">·</span>
+                            <span id="profile-bmi-class">Normal</span>
+                        </div>
+                    </div>
+                    <button type="button" class="icon-btn" onclick="openProfileModal()">Edit</button>
+                </div>
+                <div class="sos-contact-row">
+                    <span class="sos-contact-dot"></span>
+                    <span class="sos-contact-text">SOS · <strong id="profile-em-name">Mom</strong> <span id="profile-em-phone">...</span></span>
+                    <a class="call-chip" id="personal-call-btn" href="tel:112">Call</a>
+                </div>
+            </div>
+
+            <!-- Minimal 3-Tab Switcher -->
+            <div class="tab-bar">
+                <button type="button" class="tab-btn active" data-tab="vitals" onclick="switchTab('vitals')">Vitals</button>
+                <button type="button" class="tab-btn" data-tab="nearby" onclick="switchTab('nearby')">Nearby</button>
+                <button type="button" class="tab-btn" data-tab="log" onclick="switchTab('log')">Log <span class="tab-badge" id="log-count">0</span></button>
+            </div>
+
+            <!-- TAB 1: VITALS -->
+            <div class="tab-panel active" id="tab-vitals">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-title">Heart Rate</span>
+                        <div class="metric-value value-safe" id="hr-val">75 <span class="metric-unit">bpm</span></div>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="metric-title">SpO2</span>
+                        <div class="metric-value value-safe" id="spo2-val">98 <span class="metric-unit">%</span></div>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="metric-title">Body Temp</span>
+                        <div class="metric-value" id="temp-val">37.1 <span class="metric-unit">°C</span></div>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="metric-title">Motion</span>
+                        <div class="metric-value" id="mpu-val">0.8 <span class="metric-unit">g</span></div>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="metric-title">Stress Level</span>
+                        <div class="metric-value value-safe" id="stress-val">12 <span class="metric-unit">%</span></div>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="metric-title">Risk Score</span>
+                        <div class="metric-value value-safe" id="risk-val">12 <span class="metric-unit">Low</span></div>
+                    </div>
+                </div>
+
+                <!-- Graphical Trends Analysis -->
+                <div class="trend-card">
+                    <div class="trend-header">
+                        <span class="trend-title">Vitals Trend</span>
+                        <span class="trend-badge">Live · 20 pts</span>
+                    </div>
+                    <div class="trend-canvas-wrap">
+                        <canvas id="vitalsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Quick Nearest Responder Card -->
+                <div class="nearest-quick" id="nearest-quick-card">
+                    <span class="station-badge" id="nq-badge">P</span>
+                    <div class="station-info" onclick="focusNearestStation()">
+                        <div class="station-name" id="nq-name">Loading nearest responder...</div>
+                        <div class="station-sub" id="nq-sub">Calculating live distance</div>
+                    </div>
+                    <a class="call-chip emergency" id="nq-call" href="tel:112">Call</a>
+                </div>
+            </div>
+
+            <!-- TAB 2: NEARBY EMERGENCY CONTACTS -->
+            <div class="tab-panel" id="tab-nearby">
+                <div class="list-section-hdr">
+                    <span>Quick Helplines</span>
+                    <span>Tap to call</span>
+                </div>
+                <div class="helpline-grid">
+                    <a class="helpline-btn" href="tel:112"><span class="helpline-num">112</span><span class="helpline-lbl">SOS</span></a>
+                    <a class="helpline-btn" href="tel:100"><span class="helpline-num">100</span><span class="helpline-lbl">Police</span></a>
+                    <a class="helpline-btn" href="tel:1090"><span class="helpline-num">1090</span><span class="helpline-lbl">Women</span></a>
+                    <a class="helpline-btn" href="tel:108"><span class="helpline-num">108</span><span class="helpline-lbl">Medical</span></a>
+                    <a class="helpline-btn" href="tel:101"><span class="helpline-num">101</span><span class="helpline-lbl">Fire</span></a>
+                    <a class="helpline-btn" id="helpline-personal" href="tel:112"><span class="helpline-num">SOS</span><span class="helpline-lbl">Family</span></a>
+                </div>
+
+                <div class="list-section-hdr">
+                    <span>Nearest Stations</span>
+                    <span id="stations-summary">Sorted by distance</span>
+                </div>
+                <div class="list-card" id="nearby-list">
+                    <div class="empty-hint">Loading Jaipur emergency stations...</div>
+                </div>
+            </div>
+
+            <!-- TAB 3: INCIDENT LOG & MANUAL RISK ZONES -->
+            <div class="tab-panel" id="tab-log">
+                <div class="list-section-hdr">
+                    <span>Manual Risk Zones (<span id="manual-zone-count">0</span>)</span>
+                    <button type="button" class="icon-btn" onclick="clearManualZones()">Clear</button>
+                </div>
+                <div class="list-card" id="manual-zones-list">
+                    <div class="empty-hint">Click anywhere on the map to add a risk zone.</div>
+                </div>
+
+                <div class="list-section-hdr" style="margin-top: 0.3rem;">
+                    <span>Incident &amp; Event Log</span>
+                    <button type="button" class="icon-btn" onclick="clearEventLog()">Clear</button>
+                </div>
+                <div class="list-card" id="event-log-list">
+                    <div class="empty-hint">Waiting for telemetry events...</div>
+                </div>
+            </div>
+
+            <!-- Device Telemetry Footer Strip -->
+            <div class="telemetry-strip">
+                <div class="tel-item">
+                    <span class="tel-lbl">Battery</span>
+                    <span class="tel-val value-safe" id="tel-battery">92%</span>
+                </div>
+                <div class="tel-item">
+                    <span class="tel-lbl">SQI</span>
+                    <span class="tel-val value-safe" id="tel-sqi">96%</span>
+                </div>
+                <div class="tel-item">
+                    <span class="tel-lbl">Integrity</span>
+                    <span class="tel-val value-safe" id="tel-integrity">GPS OK</span>
+                </div>
+            </div>
+
+            <button type="button" class="sos-btn" onclick="triggerManualSos()">
+                Trigger SOS
+            </button>
+        </div>
+
+        <!-- Map Section -->
+        <div class="glass-panel map-section">
+            <div class="map-header">
+                <span class="map-title">Geo-Intelligence Tracking</span>
+                <div class="map-tools">
+                    <button type="button" class="icon-btn active" id="toggle-stations-btn" onclick="toggleStations()">Stations</button>
+                    <button type="button" class="icon-btn active" id="toggle-nearest-btn" onclick="toggleNearestLine()">Nearest Link</button>
+                    <div class="live-indicator">
+                        <div class="live-dot" id="live-feed-dot"></div> <span id="live-feed-text">Live GPS Feed</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Map Container -->
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <!-- AI "Are You Okay?" Check-In Modal (False Alarm Reduction) -->
+    <div id="checkin-modal" class="overlay-modal">
+        <div class="modal-card" style="text-align: center;">
+            <div class="countdown-ring" id="checkin-countdown">15</div>
+            <h2 class="modal-title">Are You Okay?</h2>
+            <p class="modal-sub">
+                Elevated stress detected inside a high-risk zone. Confirm your safety before automatic SOS escalates to your contact and Jaipur emergency services.
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" onclick="cancelCheckIn()">I'm Safe · Cancel</button>
+                <button type="button" class="btn-danger" onclick="escalateCheckIn()">Send SOS Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SOS Modal -->
+    <div id="sos-modal" class="overlay-modal">
+        <div class="modal-card danger">
+            <h2 class="modal-title">Emergency SOS Dispatched</h2>
+            <p class="modal-sub" id="sos-reason">Critical stress and high-risk zone detected.</p>
+            <div class="sos-detail-box">
+                <div>Status: <strong id="dispatch-status">Dispatching via Backend...</strong></div>
+                <div>From: <strong id="modal-from-email">user@example.com</strong></div>
+                <div>To: <strong id="modal-to-name">Mom</strong> (<span id="modal-to-email">email@example.com</span>)</div>
+                <div>Coordinates: <strong id="modal-coords">—</strong></div>
+                <div>Nearest Responder: <strong id="modal-nearest">—</strong></div>
+            </div>
+            <div class="modal-actions">
+                <a class="btn-danger" href="tel:112">Call 112</a>
+                <a class="btn-gold" id="modal-call-contact" href="tel:112">Call Contact</a>
+                <button type="button" class="btn-ghost" onclick="dismissSosModal()">Dismiss</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile & Emergency Contacts Modal -->
+    <div id="profile-modal" class="overlay-modal">
+        <div class="modal-card">
+            <h2 class="modal-title">Profile &amp; Emergency Contact</h2>
+            <form id="edit-profile-form" style="display:flex; flex-direction:column; gap:0.7rem;">
+                <div>
+                    <label class="modal-label">Email Address</label>
+                    <input type="email" id="edit-email" class="modal-input" required>
+                </div>
+                <div class="modal-grid">
+                    <div>
+                        <label class="modal-label">Height (cm)</label>
+                        <input type="number" id="edit-height" class="modal-input" min="100" max="250" required>
+                    </div>
+                    <div>
+                        <label class="modal-label">Weight (kg)</label>
+                        <input type="number" id="edit-weight" class="modal-input" min="30" max="200" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="modal-label">Emergency Contact Name</label>
+                    <input type="text" id="edit-em-name" class="modal-input" required>
+                </div>
+                <div class="modal-grid">
+                    <div>
+                        <label class="modal-label">Contact Phone</label>
+                        <input type="tel" id="edit-em-phone" class="modal-input" required>
+                    </div>
+                    <div>
+                        <label class="modal-label">Contact Email</label>
+                        <input type="email" id="edit-em-email" class="modal-input" required>
+                    </div>
+                </div>
+                <div class="modal-actions" style="margin-top:0.35rem;">
+                    <button type="button" class="btn-ghost" onclick="signOutUser()">Sign Out</button>
+                    <button type="button" class="btn-ghost" onclick="closeProfileModal()">Cancel</button>
+                    <button type="submit" class="btn-gold">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+    <script>
+        // Initialize Map
+        const map = L.map('map').setView([26.9124, 75.7873], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Define Safe Zones (Green)
+        const safeZones = [
+            {name: "Albert Hall Museum", lat: 26.9116, lon: 75.8185, radius: 400},
+            {name: "City Palace", lat: 26.9255, lon: 75.8236, radius: 500}
+        ];
+
+        // Define Unsafe Zones (Red)
+        const redZones = [
+            {name: "Nahargarh Foothills", lat: 26.9381, lon: 75.8150, radius: 600},
+            {name: "Vishwakarma Industrial", lat: 26.9697, lon: 75.7725, radius: 800}
+        ];
+
+        safeZones.forEach(z => {
+            L.circle([z.lat, z.lon], { color: 'green', fillColor: '#10b981', fillOpacity: 0.3, radius: z.radius })
+             .bindPopup("SAFE ZONE: " + z.name).addTo(map);
+        });
+
+        redZones.forEach(z => {
+            L.circle([z.lat, z.lon], { color: 'red', fillColor: '#ef4444', fillOpacity: 0.4, radius: z.radius })
+             .bindPopup("HIGH RISK ZONE: " + z.name).addTo(map);
+        });
+
+        // Initialize User Marker & Path Tracing
+        let userMarker = L.marker([26.911633, 75.81833]).addTo(map);
+        userMarker.bindPopup("Sudarshana Device (Live)").openPopup();
+
+        // Faint street pathway preview loaded from real OSM route
+        let routePreviewLine = null;
+        fetch('route.json', { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : [])
+            .then(pts => {
+                if (Array.isArray(pts) && pts.length > 1) {
+                    routePreviewLine = L.polyline(pts, {
+                        color: '#d4af37',
+                        weight: 2,
+                        opacity: 0.22,
+                        dashArray: '4, 6'
+                    }).addTo(map);
+                    map.fitBounds(routePreviewLine.getBounds(), { padding: [50, 50] });
+                }
+            })
+            .catch(() => {});
+
+        let pathCoords = [];
+        let pathLine = L.polyline(pathCoords, {color: '#d4af37', weight: 3, opacity: 0.9}).addTo(map);
+
+        let lastStepIndex = null;
+        let markerAnimFrame = null;
+        function animateMarkerTo(targetLat, targetLon, durationMs = 1800) {
+            if (markerAnimFrame) cancelAnimationFrame(markerAnimFrame);
+            const start = userMarker.getLatLng();
+            const startTime = performance.now();
+            function tick(now) {
+                const t = Math.min(1, (now - startTime) / durationMs);
+                // Smooth ease-in-out glide along each street segment
+                const lat = start.lat + (targetLat - start.lat) * t;
+                const lng = start.lng + (targetLon - start.lng) * t;
+                userMarker.setLatLng([lat, lng]);
+                if (t < 1) {
+                    markerAnimFrame = requestAnimationFrame(tick);
+                } else {
+                    markerAnimFrame = null;
+                }
+            }
+            markerAnimFrame = requestAnimationFrame(tick);
+        }
+
+        // Manual Risk Zones Array & Layers
+        const manualRedZones = [];
+        let manualZoneSeq = 1;
+
+        // Emergency Stations (real OpenStreetMap Jaipur POIs)
+        let emergencyStations = [];
+        let stationMarkers = [];
+        let showStations = true;
+        let showNearestLine = true;
+        let nearestConnectorLine = null;
+        let currentClosestStation = null;
+        let currentCoords = [26.911633, 75.81833];
+
+        // Event / Incident Log
+        const eventLog = [];
+        let lastZoneKey = null;
+
+        // Playback & Check-in state
+        let isPaused = false;
+        let checkInTimer = null;
+        let checkInSeconds = 15;
+        let checkInActive = false;
+        let checkInSuppressedUntil = 0;
+        let sosDismissed = false;
+        let lastStateSnapshot = null;
+
+        function formatDistance(meters) {
+            if (meters < 1000) return `${Math.round(meters)} m`;
+            return `${(meters / 1000).toFixed(2)} km`;
+        }
+
+        function sanitizeTel(phone) {
+            return String(phone || '112').replace(/[^+\d]/g, '') || '112';
+        }
+
+        function addLog(message, tone = 'gold') {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            eventLog.unshift({ message, tone, time });
+            if (eventLog.length > 40) eventLog.pop();
+            renderEventLog();
+        }
+
+        function renderEventLog() {
+            const badge = document.getElementById('log-count');
+            badge.innerText = eventLog.length;
+            const list = document.getElementById('event-log-list');
+            if (!eventLog.length) {
+                list.innerHTML = '<div class="empty-hint">No events recorded yet.</div>';
+                return;
+            }
+            list.innerHTML = eventLog.map(ev => `
+                <div class="log-row">
+                    <span class="log-dot ${ev.tone}"></span>
+                    <span class="log-msg">${ev.message}</span>
+                    <span class="log-time">${ev.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearEventLog() {
+            eventLog.length = 0;
+            renderEventLog();
+        }
+
+        function renderManualZones() {
+            document.getElementById('manual-zone-count').innerText = manualRedZones.length;
+            const list = document.getElementById('manual-zones-list');
+            if (!manualRedZones.length) {
+                list.innerHTML = '<div class="empty-hint">Click anywhere on the map to add a risk zone.</div>';
+                return;
+            }
+            list.innerHTML = manualRedZones.map(z => `
+                <div class="zone-row">
+                    <span class="log-dot red"></span>
+                    <span class="log-msg" style="cursor:pointer" onclick="map.setView([${z.lat}, ${z.lon}], 15)">${z.label} (${z.radius}m)</span>
+                    <button type="button" class="icon-btn" onclick="removeManualZone(${z.id})">×</button>
+                </div>
+            `).join('');
+        }
+
+        function removeManualZone(id) {
+            const idx = manualRedZones.findIndex(z => z.id === id);
+            if (idx === -1) return;
+            const [removed] = manualRedZones.splice(idx, 1);
+            map.removeLayer(removed.layer);
+            renderManualZones();
+            addLog(`Removed ${removed.label}`, 'amber');
+        }
+
+        function clearManualZones() {
+            if (!manualRedZones.length) return;
+            while (manualRedZones.length) {
+                const z = manualRedZones.pop();
+                map.removeLayer(z.layer);
+            }
+            renderManualZones();
+            addLog('Cleared all manual risk zones', 'amber');
+        }
+
+        // Add Manual Risk Zones via Map Click
+        map.on('click', function(e) {
+            if(confirm("Mark this area as a HIGH RISK zone?")) {
+                const radius = 300; // 300m default manual radius
+                const label = `Zone #${manualZoneSeq}`;
+                const layer = L.circle(e.latlng, { color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.45, radius: radius })
+                 .bindPopup(`<div class="popup-card"><div class="popup-title">Manual Risk ${label}</div><div class="popup-meta">${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)} · ${radius}m radius</div></div>`)
+                 .addTo(map);
+                manualRedZones.push({ id: manualZoneSeq++, label, lat: e.latlng.lat, lon: e.latlng.lng, radius: radius, layer });
+                renderManualZones();
+                addLog(`Added manual risk ${label}`, 'red');
+            }
+        });
+
+        // Tab Switcher
+        function switchTab(name) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+        }
+
+        // Play / Pause Simulation Polling
+        function togglePause() {
+            isPaused = !isPaused;
+            const btn = document.getElementById('play-pause-btn');
+            const dot = document.getElementById('live-feed-dot');
+            const txt = document.getElementById('live-feed-text');
+            if (isPaused) {
+                btn.innerText = 'Resume';
+                dot.style.animation = 'none';
+                dot.style.backgroundColor = '#eab308';
+                txt.innerText = 'Feed Paused';
+                addLog('Live monitoring feed paused', 'amber');
+            } else {
+                btn.innerText = 'Pause';
+                dot.style.animation = '';
+                dot.style.backgroundColor = '';
+                txt.innerText = 'Live GPS Feed';
+                addLog('Live monitoring feed resumed', 'green');
+            }
+        }
+
+        function toggleStations() {
+            showStations = !showStations;
+            document.getElementById('toggle-stations-btn').classList.toggle('active', showStations);
+            stationMarkers.forEach(item => {
+                if (showStations) item.marker.addTo(map);
+                else map.removeLayer(item.marker);
+            });
+        }
+
+        function toggleNearestLine() {
+            showNearestLine = !showNearestLine;
+            document.getElementById('toggle-nearest-btn').classList.toggle('active', showNearestLine);
+            if (!showNearestLine && nearestConnectorLine) {
+                map.removeLayer(nearestConnectorLine);
+                nearestConnectorLine = null;
+            } else if (showNearestLine && currentClosestStation) {
+                updateNearestConnector(currentCoords[0], currentCoords[1], currentClosestStation);
+            }
+        }
+
+        function buildStationPopupHtml(st, distMeters) {
+            const typeLabel = st.type === 'police' ? 'Police Station' : 'Hospital / Medical';
+            const distText = typeof distMeters === 'number' ? formatDistance(distMeters) : '—';
+            const tel = sanitizeTel(st.phone);
+            const altTel = sanitizeTel(st.alt_phone || '112');
+            return `
+                <div class="popup-card">
+                    <div class="popup-title">${st.name}</div>
+                    <div class="popup-meta">${typeLabel} · ${distText} away<br>${st.area}</div>
+                    <div class="popup-actions">
+                        <a class="call-chip emergency" href="tel:${tel}" style="margin-left:0;">Call ${st.phone}</a>
+                        <a class="call-chip" href="tel:${altTel}" style="margin-left:0;">SOS ${st.alt_phone || '112'}</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateNearestConnector(lat, lon, station) {
+            if (!showNearestLine || !station) {
+                if (nearestConnectorLine) { map.removeLayer(nearestConnectorLine); nearestConnectorLine = null; }
+                return;
+            }
+            const pts = [[lat, lon], [station.lat, station.lon]];
+            if (nearestConnectorLine) {
+                nearestConnectorLine.setLatLngs(pts);
+            } else {
+                nearestConnectorLine = L.polyline(pts, {
+                    color: station.type === 'police' ? '#e6ca72' : '#34d399',
+                    weight: 1.5,
+                    opacity: 0.6,
+                    dashArray: '4, 6'
+                }).addTo(map);
+            }
+        }
+
+        function updateNearestStations(lat, lon) {
+            if (!emergencyStations.length) return;
+            const ranked = emergencyStations.map(st => ({
+                ...st,
+                dist: getDistanceMeters(lat, lon, st.lat, st.lon)
+            })).sort((a, b) => a.dist - b.dist);
+
+            currentClosestStation = ranked[0];
+            const closest = ranked[0];
+
+            // Update Vitals tab quick responder card
+            const nqBadge = document.getElementById('nq-badge');
+            nqBadge.innerText = closest.type === 'police' ? 'P' : 'H';
+            nqBadge.classList.toggle('hospital', closest.type === 'hospital');
+            document.getElementById('nq-name').innerText = closest.name;
+            document.getElementById('nq-sub').innerText = `${closest.type === 'police' ? 'Police' : 'Hospital'} · ${formatDistance(closest.dist)} away`;
+            const nqCall = document.getElementById('nq-call');
+            nqCall.href = `tel:${sanitizeTel(closest.phone)}`;
+            nqCall.innerText = `Call ${closest.phone}`;
+
+            // Update SOS modal nearest readout
+            document.getElementById('modal-nearest').innerText = `${closest.name} (${formatDistance(closest.dist)})`;
+
+            // Update Nearby tab list
+            const list = document.getElementById('nearby-list');
+            list.innerHTML = ranked.map((st, i) => `
+                <div class="station-row ${i === 0 ? 'closest' : ''}">
+                    <span class="station-badge ${st.type === 'hospital' ? 'hospital' : ''}">${st.type === 'police' ? 'P' : 'H'}</span>
+                    <div class="station-info" onclick="focusStation('${st.id}')">
+                        <div class="station-name">${st.name}</div>
+                        <div class="station-sub">${formatDistance(st.dist)} · ${st.area}</div>
+                    </div>
+                    <a class="call-chip ${i === 0 ? 'emergency' : ''}" href="tel:${sanitizeTel(st.phone)}">Call ${st.phone}</a>
+                </div>
+            `).join('');
+
+            // Update popups with live distances
+            stationMarkers.forEach(item => {
+                const match = ranked.find(r => r.id === item.station.id);
+                if (match) item.marker.setPopupContent(buildStationPopupHtml(match, match.dist));
+            });
+
+            updateNearestConnector(lat, lon, closest);
+        }
+
+        function focusStation(id) {
+            const item = stationMarkers.find(s => s.station.id === id);
+            if (!item) return;
+            if (!showStations) toggleStations();
+            map.setView([item.station.lat, item.station.lon], 15, { animate: true });
+            item.marker.openPopup();
+        }
+
+        function focusNearestStation() {
+            if (currentClosestStation) focusStation(currentClosestStation.id);
+        }
+
+        // Load verified Jaipur emergency services onto the map
+        fetch('emergency_contacts.json', { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : [])
+            .then(data => {
+                emergencyStations = Array.isArray(data) ? data : [];
+                stationMarkers = emergencyStations.map(st => {
+                    const icon = L.divIcon({
+                        className: '',
+                        html: `<div class="em-pin ${st.type === 'hospital' ? 'hospital' : ''}">${st.type === 'police' ? 'P' : 'H'}</div>`,
+                        iconSize: [26, 26],
+                        iconAnchor: [13, 13],
+                        popupAnchor: [0, -14]
+                    });
+                    const marker = L.marker([st.lat, st.lon], { icon })
+                        .bindPopup(buildStationPopupHtml(st));
+                    if (showStations) marker.addTo(map);
+                    return { station: st, marker };
+                });
+                updateNearestStations(currentCoords[0], currentCoords[1]);
+                addLog(`Loaded ${emergencyStations.length} nearby Jaipur emergency stations`, 'gold');
+            })
+            .catch(() => {
+                document.getElementById('nearby-list').innerHTML = '<div class="empty-hint">Unable to load emergency stations.</div>';
+            });
+
+        // Haversine distance for frontend SOS trigger
+        function getDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const p1 = lat1 * Math.PI/180;
+            const p2 = lat2 * Math.PI/180;
+            const dp = (lat2-lat1) * Math.PI/180;
+            const dl = (lon2-lon1) * Math.PI/180;
+            const a = Math.sin(dp/2) * Math.sin(dp/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        let emailDispatched = false;
+
+        // Initialize Chart.js
+        const ctx = document.getElementById('vitalsChart').getContext('2d');
+        const vitalsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'HR (bpm)',
+                        borderColor: '#f87171',
+                        backgroundColor: 'rgba(248, 113, 113, 0.08)',
+                        data: [],
+                        borderWidth: 1.75,
+                        pointRadius: 0,
+                        pointHoverRadius: 3,
+                        fill: true,
+                        tension: 0.35
+                    },
+                    {
+                        label: 'Stress (%)',
+                        borderColor: '#fbbf24',
+                        backgroundColor: 'rgba(251, 191, 36, 0.08)',
+                        data: [],
+                        borderWidth: 1.75,
+                        pointRadius: 0,
+                        pointHoverRadius: 3,
+                        fill: true,
+                        tension: 0.35
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 0 },
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        align: 'start',
+                        labels: {
+                            color: '#94a3b8',
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 10,
+                            font: { family: "'Futura', 'Jost', sans-serif", size: 10, weight: '400' }
+                        }
+                    }
+                },
+                scales: {
+                    x: { display: false },
+                    y: {
+                        border: { display: false },
+                        ticks: { color: '#64748b', font: { size: 9 }, maxTicksLimit: 4 },
+                        grid: { color: 'rgba(255, 255, 255, 0.04)' }
+                    }
+                }
+            }
+        });
+
+        // Check Authentication and load profile
+        const userData = localStorage.getItem('sudarshana_user');
+        let userProfile = null;
+        function applyProfileToUI(profile) {
+            const emailEl = document.getElementById('profile-email');
+            emailEl.innerText = profile.email;
+            emailEl.title = profile.email;
+            document.getElementById('avatar-initial').innerText = profile.email.charAt(0).toUpperCase();
+            document.getElementById('profile-bmi-val').innerText = profile.bmi;
+            document.getElementById('profile-bmi-val').style.color = profile.bmiColor;
+            document.getElementById('profile-bmi-class').innerText = profile.bmiClass;
+            document.getElementById('profile-bmi-class').style.color = profile.bmiColor;
+
+            const tel = sanitizeTel(profile.emPhone || '112');
+            document.getElementById('personal-call-btn').href = `tel:${tel}`;
+            document.getElementById('helpline-personal').href = `tel:${tel}`;
+            document.getElementById('modal-call-contact').href = `tel:${tel}`;
+
+            if (profile.emName) {
+                document.getElementById('profile-em-name').innerText = profile.emName;
+                document.getElementById('profile-em-phone').innerText = profile.emPhone ? `· ${profile.emPhone}` : '';
+                document.getElementById('modal-from-email').innerText = profile.email;
+                document.getElementById('modal-to-name').innerText = profile.emName;
+                document.getElementById('modal-to-email').innerText = profile.emEmail;
+            }
+            document.getElementById('user-profile-ui').style.display = 'flex';
+        }
+
+        if (!userData) {
+            window.location.href = 'login.html';
+        } else {
+            userProfile = JSON.parse(userData);
+            applyProfileToUI(userProfile);
+        }
+
+        // Profile & Emergency Contact Editor
+        function openProfileModal() {
+            if (!userProfile) return;
+            document.getElementById('edit-email').value = userProfile.email || '';
+            document.getElementById('edit-height').value = userProfile.heightCm || 175;
+            document.getElementById('edit-weight').value = userProfile.weightKg || 70;
+            document.getElementById('edit-em-name').value = userProfile.emName || '';
+            document.getElementById('edit-em-phone').value = userProfile.emPhone || '';
+            document.getElementById('edit-em-email').value = userProfile.emEmail || '';
+            document.getElementById('profile-modal').style.display = 'flex';
+        }
+        function closeProfileModal() {
+            document.getElementById('profile-modal').style.display = 'none';
+        }
+        function signOutUser() {
+            localStorage.removeItem('sudarshana_user');
+            window.location.href = 'login.html';
+        }
+        document.getElementById('edit-profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('edit-email').value;
+            const heightCm = parseFloat(document.getElementById('edit-height').value);
+            const weightKg = parseFloat(document.getElementById('edit-weight').value);
+            const h = heightCm / 100;
+            const bmi = (weightKg / (h * h)).toFixed(1);
+            let bmiClass = 'Normal', bmiColor = '#34d399';
+            if (bmi < 18.5) { bmiClass = 'Underweight'; bmiColor = '#eab308'; }
+            else if (bmi >= 25) { bmiClass = 'Overweight'; bmiColor = '#f87171'; }
+            userProfile = {
+                email, heightCm, weightKg, bmi, bmiClass, bmiColor,
+                emName: document.getElementById('edit-em-name').value,
+                emPhone: document.getElementById('edit-em-phone').value,
+                emEmail: document.getElementById('edit-em-email').value
+            };
+            localStorage.setItem('sudarshana_user', JSON.stringify(userProfile));
+            applyProfileToUI(userProfile);
+            closeProfileModal();
+            addLog('Profile and emergency contact updated', 'gold');
+        });
+
+        // AI Check-In ("Are You Okay?") False-Alarm Reduction
+        function startCheckIn() {
+            if (checkInActive || Date.now() < checkInSuppressedUntil) return;
+            checkInActive = true;
+            checkInSeconds = 15;
+            document.getElementById('checkin-countdown').innerText = checkInSeconds;
+            document.getElementById('checkin-modal').style.display = 'flex';
+            addLog('Check-in prompt triggered (false-alarm filter)', 'amber');
+            checkInTimer = setInterval(() => {
+                checkInSeconds -= 1;
+                document.getElementById('checkin-countdown').innerText = checkInSeconds;
+                if (checkInSeconds <= 0) {
+                    escalateCheckIn();
+                }
+            }, 1000);
+        }
+        function cancelCheckIn() {
+            clearInterval(checkInTimer);
+            checkInTimer = null;
+            checkInActive = false;
+            checkInSuppressedUntil = Date.now() + 60000;
+            document.getElementById('checkin-modal').style.display = 'none';
+            addLog('User confirmed safe — alert cancelled (hard-negative logged)', 'green');
+        }
+        function escalateCheckIn() {
+            clearInterval(checkInTimer);
+            checkInTimer = null;
+            checkInActive = false;
+            document.getElementById('checkin-modal').style.display = 'none';
+            addLog('Check-in escalated to Emergency SOS', 'red');
+            dispatchSos('Check-in timed out or escalated manually.', lastStateSnapshot);
+        }
+
+        function triggerManualSos() {
+            addLog('Manual SOS triggered from dashboard', 'red');
+            dispatchSos('Manual SOS button activated by operator.', lastStateSnapshot);
+        }
+
+        function dismissSosModal() {
+            document.getElementById('sos-modal').style.display = 'none';
+            sosDismissed = true;
+            addLog('SOS alert overlay dismissed', 'amber');
+        }
+
+        function dispatchSos(reasonText, state) {
+            sosDismissed = false;
+            document.getElementById('sos-reason').innerText = reasonText;
+            const lat = state && state.lat ? state.lat : currentCoords[0];
+            const lon = state && state.lon ? state.lon : currentCoords[1];
+            document.getElementById('modal-coords').innerText = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+            if (currentClosestStation) {
+                document.getElementById('modal-nearest').innerText = `${currentClosestStation.name} (${formatDistance(currentClosestStation.dist || getDistanceMeters(lat, lon, currentClosestStation.lat, currentClosestStation.lon))})`;
+            }
+            document.getElementById('sos-modal').style.display = 'flex';
+
+            if (!emailDispatched && userProfile && userProfile.emEmail) {
+                emailDispatched = true;
+                const statusEl = document.getElementById('dispatch-status');
+                statusEl.innerText = 'Dispatching via Python SMTP backend...';
+                statusEl.style.color = '#eab308';
+
+                fetch('/api/sos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        to_email: userProfile.emEmail,
+                        lat: lat,
+                        lon: lon,
+                        user_name: userProfile.email
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        statusEl.innerText = 'Emergency email dispatched via backend';
+                        statusEl.style.color = '#34d399';
+                        addLog(`SOS email sent to ${userProfile.emEmail}`, 'red');
+                    } else {
+                        throw new Error(data.error || 'Dispatch failed');
+                    }
+                })
+                .catch(error => {
+                    statusEl.innerText = 'Backend SMTP error (check server.py credentials)';
+                    statusEl.style.color = '#f87171';
+                    addLog('SOS SMTP dispatch error', 'red');
+                    console.log('Backend Error:', error);
+                });
+            }
+        }
+
+        function setMetricTone(el, level, extraClass) {
+            el.classList.remove('value-safe', 'value-warn', 'value-danger', 'beating');
+            el.classList.add(level);
+            if (extraClass) el.classList.add(extraClass);
+        }
+
+        async function fetchState() {
+            if (isPaused) return;
+            try {
+                // Read from the dynamically generated state.json
+                const response = await fetch('state.json', { cache: 'no-store' });
+                if (!response.ok) return;
+                const state = await response.json();
+                lastStateSnapshot = state;
+
+                // Route progress pill
+                if (typeof state.step_index === 'number' && typeof state.total_steps === 'number') {
+                    document.getElementById('route-progress').innerText = `Step ${state.step_index + 1} / ${state.total_steps}`;
+                }
+
+                // Telemetry footer (Battery, SQI, GPS/Tamper integrity)
+                if (typeof state.battery === 'number') {
+                    const bEl = document.getElementById('tel-battery');
+                    bEl.innerText = `${state.battery}%`;
+                    setMetricTone(bEl, state.battery < 25 ? 'value-danger' : state.battery < 50 ? 'value-warn' : 'value-safe');
+                }
+                if (typeof state.sqi === 'number') {
+                    const sqiPct = Math.round(state.sqi * 100);
+                    const sEl = document.getElementById('tel-sqi');
+                    sEl.innerText = `${sqiPct}%`;
+                    setMetricTone(sEl, sqiPct < 70 ? 'value-danger' : sqiPct < 85 ? 'value-warn' : 'value-safe');
+                }
+                const iEl = document.getElementById('tel-integrity');
+                if (state.tamper_detected) {
+                    iEl.innerText = 'Tamper!';
+                    setMetricTone(iEl, 'value-danger');
+                } else {
+                    iEl.innerText = state.gps_integrity === 'Verified' ? 'GPS OK' : 'Verify';
+                    setMetricTone(iEl, 'value-safe');
+                }
+
+                // Update UI based on Red/Green Zone
+                document.getElementById('polling-indicator').innerText = `Polling: ${state.polling_interval}`;
+                const badge = document.getElementById('zone-badge');
+                const riskEl = document.getElementById('risk-val');
+                if(state.zone_type === 'RED') {
+                    badge.style.background = 'rgba(248, 113, 113, 0.1)';
+                    badge.style.color = '#f87171';
+                    badge.style.borderColor = 'rgba(248, 113, 113, 0.25)';
+                    badge.innerHTML = `<div class="status-dot" style="background-color: #f87171; box-shadow: 0 0 8px #f87171;"></div> Zone: RED · ${state.zone_name}`;
+                    riskEl.innerHTML = `85 <span class="metric-unit">High</span>`;
+                    setMetricTone(riskEl, 'value-danger');
+                } else if(state.zone_type === 'GREEN') {
+                    badge.style.background = 'rgba(52, 211, 153, 0.08)';
+                    badge.style.color = '#34d399';
+                    badge.style.borderColor = 'rgba(52, 211, 153, 0.2)';
+                    badge.innerHTML = `<div class="status-dot" style="background-color: #34d399; box-shadow: 0 0 8px #34d399;"></div> Zone: GREEN · ${state.zone_name}`;
+                    riskEl.innerHTML = `12 <span class="metric-unit">Low</span>`;
+                    setMetricTone(riskEl, 'value-safe');
+                } else {
+                    badge.style.background = 'rgba(251, 191, 36, 0.1)';
+                    badge.style.color = '#fbbf24';
+                    badge.style.borderColor = 'rgba(251, 191, 36, 0.25)';
+                    badge.innerHTML = `<div class="status-dot" style="background-color: #fbbf24; box-shadow: 0 0 8px #fbbf24;"></div> Zone: YELLOW · ${state.zone_name}`;
+                    riskEl.innerHTML = `48 <span class="metric-unit">Mod</span>`;
+                    setMetricTone(riskEl, 'value-warn');
+                }
+
+                // Update Vitals & dynamic semantic tones
+                const hrEl = document.getElementById('hr-val');
+                hrEl.innerHTML = `${state.vitals.hr} <span class="metric-unit">bpm</span>`;
+                if (state.vitals.hr > 115) setMetricTone(hrEl, 'value-danger', 'beating');
+                else if (state.vitals.hr > 100) setMetricTone(hrEl, 'value-warn', 'beating');
+                else setMetricTone(hrEl, 'value-safe');
+
+                const spo2El = document.getElementById('spo2-val');
+                spo2El.innerHTML = `${state.vitals.spo2} <span class="metric-unit">%</span>`;
+                if (state.vitals.spo2 < 92) setMetricTone(spo2El, 'value-danger');
+                else if (state.vitals.spo2 < 95) setMetricTone(spo2El, 'value-warn');
+                else setMetricTone(spo2El, 'value-safe');
+
+                document.getElementById('temp-val').innerHTML = `${state.vitals.temp} <span class="metric-unit">°C</span>`;
+                document.getElementById('mpu-val').innerHTML = `${state.vitals.mpu} <span class="metric-unit">g</span>`;
+
+                const stressEl = document.getElementById('stress-val');
+                stressEl.innerHTML = `${state.vitals.stress} <span class="metric-unit">%</span>`;
+                if (state.vitals.stress > 70) setMetricTone(stressEl, 'value-danger');
+                else if (state.vitals.stress >= 40) setMetricTone(stressEl, 'value-warn');
+                else setMetricTone(stressEl, 'value-safe');
+
+                // Skip duplicate ticks when polling faster than backend step cadence
+                if (typeof state.step_index === 'number' && state.step_index === lastStepIndex) {
+                    return;
+                }
+                const prevStep = lastStepIndex;
+                lastStepIndex = typeof state.step_index === 'number' ? state.step_index : lastStepIndex;
+
+                // Log zone transitions once
+                const zoneKey = `${state.zone_type}:${state.zone_name}`;
+                if (lastZoneKey !== zoneKey) {
+                    lastZoneKey = zoneKey;
+                    const tone = state.zone_type === 'RED' ? 'red' : state.zone_type === 'GREEN' ? 'green' : 'amber';
+                    addLog(`Entered ${state.zone_type} zone · ${state.zone_name}`, tone);
+                    if (state.zone_type !== 'RED') {
+                        sosDismissed = false;
+                    }
+                }
+
+                // Update Chart
+                const timeNow = new Date().toLocaleTimeString();
+                vitalsChart.data.labels.push(timeNow);
+                vitalsChart.data.datasets[0].data.push(state.vitals.hr);
+                vitalsChart.data.datasets[1].data.push(state.vitals.stress);
+                
+                // Keep max 20 data points
+                if (vitalsChart.data.labels.length > 20) {
+                    vitalsChart.data.labels.shift();
+                    vitalsChart.data.datasets[0].data.shift();
+                    vitalsChart.data.datasets[1].data.shift();
+                }
+                vitalsChart.update();
+
+                // Update Map Marker Location & Trace Actual Pathway & Check Manual Zones
+                let insideManualRedZone = false;
+                if (state.lat && state.lon) {
+                    currentCoords = [state.lat, state.lon];
+                    const newLatLng = new L.LatLng(state.lat, state.lon);
+                    const lastPt = pathCoords.length > 0 ? pathCoords[pathCoords.length - 1] : null;
+                    const jumped = lastPt && getDistanceMeters(lastPt[0], lastPt[1], state.lat, state.lon) > 250;
+                    const looped = prevStep !== null && typeof state.step_index === 'number' && state.step_index < prevStep;
+
+                    if (jumped || looped) {
+                        // Reset trail cleanly on route restart instead of drawing a diagonal line
+                        if (markerAnimFrame) cancelAnimationFrame(markerAnimFrame);
+                        pathCoords = [[state.lat, state.lon]];
+                        pathLine.setLatLngs(pathCoords);
+                        userMarker.setLatLng(newLatLng);
+                        map.panTo(newLatLng, { animate: true, duration: 1.2 });
+                        if (looped) addLog('Route simulation looped to start', 'gold');
+                    } else if (!lastPt) {
+                        pathCoords.push([state.lat, state.lon]);
+                        pathLine.setLatLngs(pathCoords);
+                        userMarker.setLatLng(newLatLng);
+                    } else {
+                        pathCoords.push([state.lat, state.lon]);
+                        pathLine.setLatLngs(pathCoords);
+                        animateMarkerTo(state.lat, state.lon, 1900);
+                        // Pan gently only when the marker nears the viewport edge
+                        if (!map.getBounds().pad(-0.2).contains(newLatLng)) {
+                            map.panTo(newLatLng, { animate: true, duration: 1.6 });
+                        }
+                    }
+
+                    // Update nearest emergency stations & connector line live
+                    updateNearestStations(state.lat, state.lon);
+
+                    // Check if inside any manual zone
+                    for (let z of manualRedZones) {
+                        if (getDistanceMeters(state.lat, state.lon, z.lat, z.lon) <= z.radius) {
+                            insideManualRedZone = true;
+                            break;
+                        }
+                    }
+                }
+
+                // False-alarm reduction check-in vs immediate SOS escalation
+                if (state.auto_sos || insideManualRedZone) {
+                    if (!sosDismissed) {
+                        const reason = insideManualRedZone
+                            ? 'Live location entered a manual high-risk zone.'
+                            : 'Critical stress and high-risk zone detected.';
+                        if (!emailDispatched) addLog(`Auto-SOS triggered · ${reason}`, 'red');
+                        dispatchSos(reason, state);
+                    }
+                } else if (state.check_in_required && !checkInActive) {
+                    startCheckIn();
+                } else if (!state.auto_sos && !insideManualRedZone && sosDismissed) {
+                    sosDismissed = false;
+                }
+
+            } catch (e) {
+                console.log("Waiting for backend simulation to start...");
+            }
+        }
+
+        setInterval(fetchState, 1000);
+    </script>
+</body>
+</html>

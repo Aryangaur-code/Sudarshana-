@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ps-nahargarh",
+    "name": "Nahargarh Fort Rd Police Station",
+    "type": "police",
+    "area": "Nahargarh Fort Rd, Ramganj",
+    "lat": 26.932093,
+    "lon": 75.817604,
+    "phone": "100",
+    "alt_phone": "112"
+  },
+  {
+    "id": "ps-manak",
+    "name": "Police Thana Manak Chowk",
+    "type": "police",
+    "area": "Badi Chaupar, Johari Bazar",
+    "lat": 26.923172,
+    "lon": 75.8275,
+    "phone": "100",
+    "alt_phone": "112"
+  },
+  {
+    "id": "ps-subhash",
+    "name": "Subhash Chowk Police Station",
+    "type": "police",
+    "area": "Amer Road, Jaipur",
+    "lat": 26.92907,
+    "lon": 75.832482,
+    "phone": "100",
+    "alt_phone": "112"
+  },
+  {
+    "id": "hosp-sms",
+    "name": "SMS Hospital",
+    "type": "hospital",
+    "area": "Moti Dungri Marg, Adarsh Nagar",
+    "lat": 26.905891,
+    "lon": 75.816396,
+    "phone": "108",
+    "alt_phone": "112"
+  },
+  {
+    "id": "hosp-newlife",
+    "name": "New Life Hospital",
+    "type": "hospital",
+    "area": "Ninder Rao Ji Ka Rasta",
+    "lat": 26.925445,
+    "lon": 75.810295,
+    "phone": "108",
+    "alt_phone": "112"
+  },
+  {
+    "id": "hosp-healthaid",
+    "name": "Health Aid Hospital",
+    "type": "hospital",
+    "area": "Adarsh Nagar Marg",
+    "lat": 26.902054,
+    "lon": 75.826184,
+    "phone": "108",
+    "alt_phone": "112"
+  },
+  {
+    "id": "hosp-kanwatia",
+    "name": "Kanwatia Govt Hospital",
+    "type": "hospital",
+    "area": "Vidyadhar Nagar Rd, Bani Park",
+    "lat": 26.945026,
+    "lon": 75.797978,
+    "phone": "108",
+    "alt_phone": "112"
+  }
+]

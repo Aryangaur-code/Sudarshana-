@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudarshana | Authentication</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --font-title: 'Playfair Display', Georgia, serif;
+            --font-body: 'Futura', 'Jost', 'Century Gothic', sans-serif;
+            --accent-gold: #d4af37;
+            --accent-gold-soft: #e6ca72;
+            --text-main: #f5f5f4;
+            --text-muted: #a1a1aa;
+            --text-subtle: #71717a;
+            --border-gold: rgba(212, 175, 55, 0.2);
+            --border-subtle: rgba(255, 255, 255, 0.09);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-body); }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            background-image: url('bg-mandala.jpg');
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: min(98vmin, 920px);
+            opacity: 0.62;
+            filter: contrast(1.26) brightness(0.72) saturate(0.88);
+            mix-blend-mode: screen;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.88) 75%, #000000 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .login-box {
+            position: relative;
+            z-index: 1;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-gold);
+            padding: 2.25rem;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 460px;
+            text-align: center;
+            box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.9);
+        }
+
+        .login-box h1 {
+            font-family: var(--font-title);
+            font-size: 1.95rem;
+            font-weight: 600;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(90deg, #f5e6ad 0%, #d4af37 60%, #b58d26 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 1rem;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: var(--text-subtle);
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 0.78rem 0.9rem;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            border-radius: 10px;
+            font-size: 0.92rem;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .login-input::placeholder {
+            color: #52525b;
+        }
+        .login-input:focus {
+            outline: none;
+            border-color: rgba(212, 175, 55, 0.6);
+            background: rgba(0, 0, 0, 0.75);
+        }
+        /* Keep browser-autofilled inputs pure black with light text */
+        .login-input:-webkit-autofill,
+        .login-input:-webkit-autofill:hover,
+        .login-input:-webkit-autofill:focus,
+        .login-input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 1000px #080808 inset !important;
+            -webkit-text-fill-color: #f5f5f4 !important;
+            caret-color: #f5f5f4;
+            border-color: rgba(212, 175, 55, 0.25);
+            transition: background-color 9999s ease-in-out 0s;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 0.75rem;
+        }
+        .flex-row .input-group { flex: 1; }
+
+        .section-title {
+            text-align: left;
+            font-size: 0.86rem;
+            letter-spacing: 0.04em;
+            color: var(--accent-gold-soft);
+            border-bottom: 1px solid var(--border-gold);
+            padding-bottom: 0.45rem;
+            margin-top: 1.25rem;
+            margin-bottom: 0.9rem;
+            font-family: var(--font-title);
+            font-weight: 500;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.92rem;
+            margin-top: 0.9rem;
+            background: linear-gradient(180deg, #e2c26b 0%, #c49b2c 100%);
+            color: #000000;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-family: var(--font-body);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            cursor: pointer;
+            transition: transform 0.18s, filter 0.18s;
+        }
+        .login-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-box">
+        <h1>Sudarshana</h1>
+        <form id="auth-form">
+            <div class="section-title">Personal Vitals</div>
+            <div class="input-group">
+                <label>Your Email Address</label>
+                <input type="email" id="login-email" class="login-input" placeholder="user@example.com" required>
+            </div>
+            
+            <div class="flex-row">
+                <div class="input-group">
+                    <label>Height (cm)</label>
+                    <input type="number" id="login-height" class="login-input" placeholder="e.g. 175" required min="100" max="250">
+                </div>
+                <div class="input-group">
+                    <label>Weight (kg)</label>
+                    <input type="number" id="login-weight" class="login-input" placeholder="e.g. 70" required min="30" max="200">
+                </div>
+            </div>
+
+            <div class="section-title">Emergency Contact Info</div>
+            <div class="input-group">
+                <label>Contact Name</label>
+                <input type="text" id="em-name" class="login-input" placeholder="e.g. Mom" required>
+            </div>
+            <div class="flex-row">
+                <div class="input-group">
+                    <label>Contact Phone</label>
+                    <input type="tel" id="em-phone" class="login-input" placeholder="+1 234 567 8900" required>
+                </div>
+                <div class="input-group">
+                    <label>Contact Email</label>
+                    <input type="email" id="em-email" class="login-input" placeholder="contact@email.com" required>
+                </div>
+            </div>
+            
+            <button type="submit" class="login-btn">Authenticate & Enter</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('auth-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const height = parseFloat(document.getElementById('login-height').value) / 100;
+            const weight = parseFloat(document.getElementById('login-weight').value);
+            
+            const emName = document.getElementById('em-name').value;
+            const emPhone = document.getElementById('em-phone').value;
+            const emEmail = document.getElementById('em-email').value;
+            
+            // Calculate BMI
+            const bmi = (weight / (height * height)).toFixed(1);
+            let bmiClass = "Normal";
+            let bmiColor = "#10b981"; // green
+            if (bmi < 18.5) { bmiClass = "Underweight"; bmiColor = "#f59e0b"; } // yellow
+            else if (bmi >= 25) { bmiClass = "Overweight"; bmiColor = "#ef4444"; } // red
+
+            // Store in localStorage
+            const userProfile = {
+                email: email,
+                heightCm: Math.round(height * 100),
+                weightKg: weight,
+                bmi: bmi,
+                bmiClass: bmiClass,
+                bmiColor: bmiColor,
+                emName: emName,
+                emPhone: emPhone,
+                emEmail: emEmail
+            };
+            
+            localStorage.setItem('sudarshana_user', JSON.stringify(userProfile));
+            
+            // Redirect to dashboard with cache-busting query param
+            window.location.href = 'index.html?v=' + Date.now();
+        });
+    </script>
+</body>
+</html>
